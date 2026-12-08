@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>แผนเงินของน้อน</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2e6f8e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="แผนเงิน">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a personal money plan, calm and exact
+   IDEA a bank passbook: dated rows, running figures, red for debt
+   PICTURE stacked monthly bars of where each month's money goes, leftover on top
+   COLOUR white, ink #121212, red #e3120b debt, slate #2e6f8e fixed costs, green leftover; night #10191e
+   TYPE Anuphan 700 display + IBM Plex Sans Thai
+   LAYOUT tabs on top (bottom bar on phone); title+figures over full-width chart; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5b666c,#9fb0b8);--pan:light-dark(#e3ecf0,#18262e);--rule:light-dark(#d5dde1,#2a3a43);--red:light-dark(#e3120b,#ff5a4f);--sl:light-dark(#2e6f8e,#5fa6c8);--sl2:light-dark(#8fb6c8,#3b6478);--sh:light-dark(#c9d3d8,#4b5a62);--gr:light-dark(#1f8a5b,#3fc489)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Anuphan,"IBM Plex Sans Thai",sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,4.4vw,44px);text-wrap:balance}
+h2{font-size:clamp(22px,3vw,30px);text-wrap:balance}
+h3{font-size:18px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px))}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}
+.sm{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{border-bottom:1px solid var(--rule);background:var(--bg);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
+.tab-red{width:14px;height:30px;background:var(--red);flex:none}
+.brand{font-family:Anuphan,sans-serif;font-weight:700;font-size:19px;white-space:nowrap}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs a{color:var(--mut);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;min-height:44px;display:flex;align-items:center;gap:6px}
+nav.tabs a:hover{background:var(--pan);color:var(--ink)}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+nav.tabs svg{width:18px;height:18px;flex:none}
+@media(max-width:760px){
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--bg);border-top:1px solid var(--rule);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:9}
+ nav.tabs a{flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;flex:1;justify-content:center}
+ nav.tabs a[aria-current=page]{background:var(--pan);color:var(--ink)}
+}
+section.view{display:none;padding:28px 0 40px}
+section.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lede{max-width:62ch;margin:10px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:0;margin:24px 0;border-top:2px solid var(--ink)}
+.kpi{padding:14px 16px 14px 0;border-bottom:1px solid var(--rule)}
+.kpi b{display:block;font-family:Anuphan,sans-serif;font-size:clamp(24px,3vw,32px);line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mut)}
+.panel{background:var(--pan);border-radius:12px;padding:18px clamp(14px,2.4vw,24px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:8px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:13px;fill:var(--mut);font-family:"IBM Plex Sans Thai",sans-serif;paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.12);min-width:190px;display:none;z-index:3}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:28px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.miles{list-style:none;margin:12px 0 0;padding:0;border-left:2px solid var(--ink)}
+.miles li{position:relative;padding:4px 0 14px 20px}
+.miles li::before{content:"";position:absolute;left:-7px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.miles li.done::before{background:var(--ink)}
+.miles b{display:block}
+</style>
+<header class="top"><div class="wrap">
+ <div class="tab-red"></div><div class="brand">แผนเงินของน้อน</div>
+ <nav class="tabs" id="tabs">
+  <a href="#overview" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ภาพรวม</a>
+  <a href="#monthly" data-v="monthly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>รายเดือน</a>
+  <a href="#debts" data-v="debts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>หนี้</a>
+  <a href="#pots" data-v="pots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/></svg>กองเงิน</a>
+  <a href="#trips" data-v="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16l20-8-6 12-3-5-5 3z"/></svg>ทริป</a>
+ </nav>
+</div></header>
+
+<main class="wrap">
+<!-- OVERVIEW -->
+<section class="view" id="overview">
+ <h1>ปิดหนี้บัตรได้ ก.ย. 72 แล้วเงินเหลือต่อเดือนขึ้นเป็น 7,040 บาท</h1>
+ <p class="lede mut">แผนรายจ่ายตั้งแต่ ก.ย. 69 ถึง ธ.ค. 72 รวม 40 เดือน ช้อปปี้ผ่อนหมด เม.ย. 70 ทำให้มีเงินเหลือเดือนละ 5,100 บาท และหลังบัตรหมดก็เหลือเพิ่มเป็น 7,040 บาท</p>
+ <div class="kpis" id="kpis"></div>
+ <div class="panel">
+  <h3 id="chart-title">เงินแต่ละเดือนไปไหน</h3>
+  <div class="legend" id="legend"></div>
+  <div class="fig" id="fig"><svg id="chart"></svg><div class="tip" id="tip"></div></div>
+  <p class="sm mut" style="margin:6px 0 0">แตะหรือชี้ที่แท่งเพื่อดูตัวเลขของเดือนนั้น · ปี พ.ศ. ย่อ (69 = 2569)</p>
+ </div>
+ <div class="two">
+  <div>
+   <h2>จุดสำคัญในแผน</h2>
+   <ul class="miles" id="miles"></ul>
+  </div>
+  <div>
+   <h2>เงินเหลือสะสมแต่ละช่วง</h2>
+   <div id="savebars" style="margin-top:14px"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.chip{font:inherit;font-size:15px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+.scroll{overflow-x:auto}
+table.book{width:100%;border-collapse:collapse;font-size:15px}
+.book th{text-align:right;font-weight:600;font-size:13px;color:var(--mut);padding:10px 10px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+.book th:first-child,.book td:first-child{text-align:left}
+.book td{padding:10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.book tr.now td{background:color-mix(in srgb,var(--sl) 14%,transparent)}
+.book tr.now td:first-child{box-shadow:inset 4px 0 0 var(--sl)}
+.book tr.sub td{font-weight:600;border-bottom:2px solid var(--ink);background:var(--pan)}
+.book .neg{color:var(--red)}
+.book .pos{color:var(--gr);font-weight:600}
+.book .zero{color:var(--mut)}
+.tag{display:inline-block;font-size:12px;background:var(--sl);color:#fff;border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:1px}
+@media(max-width:600px){.book{font-size:13px}.book th,.book td{padding:8px 5px}}
+</style>
+<!-- MONTHLY -->
+<section class="view" id="monthly">
+ <h2>สมุดรายเดือน</h2>
+ <p class="lede mut">ตัวเลขตามไฟล์ Excel ทุกเดือน แถวสีฟ้าคือเดือนปัจจุบัน แถวท้ายของแต่ละปีคือยอดรวม</p>
+ <div class="chips" id="yearchips"></div>
+ <div class="scroll"><table class="book" id="book"></table></div>
+</section>
+
+<style>
+.debts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:22px}
+.debt{border-top:4px solid var(--red);padding-top:14px}
+.debt .big{font-family:Anuphan,sans-serif;font-size:clamp(26px,3.4vw,34px);font-variant-numeric:tabular-nums;line-height:1.1;margin:6px 0 2px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:14px;margin:12px 0 16px}
+.facts dt{color:var(--mut)}.facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.meter{margin:0 0 12px}
+.meter .row{display:flex;justify-content:space-between;font-size:14px;gap:10px}
+.bar{height:12px;background:color-mix(in srgb,var(--red) 16%,var(--pan));border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--red);border-radius:6px;transition:width .6s ease}
+.bar.ok i{background:var(--gr)}
+.note{font-size:14px;color:var(--mut);border-left:3px solid var(--rule);padding-left:10px;margin-top:8px}
+</style>
+<!-- DEBTS -->
+<section class="view" id="debts">
+ <h2>หนี้ 3 ก้อน กับความคืบหน้าแต่ละช่วง</h2>
+ <p class="lede mut">ยอดจ่ายไปและยอดเหลือ ณ ธ.ค. 70, ก.ย. 71, ธ.ค. 71 และ ธ.ค. 72 ตามที่คำนวณไว้ในไฟล์</p>
+ <div class="debts" id="debtcards"></div>
+</section>
+
+<style>
+.plan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;margin-top:8px;align-items:start}
+@media(max-width:860px){.plan-grid{grid-template-columns:minmax(0,1fr)}}
+.total{font-family:Anuphan,sans-serif;font-size:clamp(34px,5vw,52px);line-height:1;font-variant-numeric:tabular-nums}
+.src{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+.src td{padding:8px 0;border-bottom:1px solid var(--rule)}
+.src td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.src tr:last-child td{border-bottom:2px solid var(--ink);font-weight:600}
+.pot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.pot .nm{font-weight:500}
+.pot .amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pot .calc{font-size:13px;color:var(--mut);white-space:nowrap}
+.pot .pbar{grid-column:1/-1;height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.pot .pbar i{display:block;height:100%;border-radius:5px}
+.pot.em .nm{color:var(--gr)}
+.sumline{display:flex;justify-content:space-between;padding:10px 0;font-weight:600;border-bottom:2px solid var(--ink)}
+</style>
+<!-- POTS -->
+<section class="view" id="pots">
+ <h2>แบ่งเงินเก็บเป็นกอง</h2>
+ <p class="lede mut">เลือกช่วงที่จะถอนเงินเหลือสะสมออกมา แล้วดูว่าแต่ละกองได้เท่าไร ส่วนที่เหลือเข้ากองฉุกเฉิน</p>
+ <div class="chips" id="planchips"></div>
+ <div class="plan-grid">
+  <div class="panel">
+   <div class="sm mut" id="plan-sub"></div>
+   <div class="total num" id="plan-total"></div>
+   <table class="src" id="plan-src"></table>
+  </div>
+  <div id="plan-pots"></div>
+ </div>
+</section>
+
+<style>
+.trips{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;margin-top:20px}
+@media(max-width:860px){.trips{grid-template-columns:minmax(0,1fr)}}
+.ticket{background:var(--sl);color:#fff;border-radius:14px;padding:20px;position:relative;overflow:hidden}
+.ticket h3{font-size:24px}
+.ticket .cut{border-top:2px dashed rgba(255,255,255,.5);margin:16px -20px;}
+.ticket table{width:100%;border-collapse:collapse;font-size:15px}
+.ticket td{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.22)}
+.ticket td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ticket .sum td{font-weight:600;border-bottom:0;font-size:17px}
+.ticket .lbl{font-size:13px;opacity:.85}
+.evt{border-bottom:1px solid var(--rule);padding:14px 0;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px}
+.evt .d{font-family:Anuphan,sans-serif;font-weight:700;font-size:18px;white-space:nowrap}
+</style>
+<!-- TRIPS -->
+<section class="view" id="trips">
+ <h2>ทริปและโน้ตที่จดไว้</h2>
+ <div class="trips">
+  <div class="ticket">
+   <div class="lbl">ทริปหลัก · เดินทาง ส.ค. 70</div>
+   <h3>เชียงใหม่</h3>
+   <div class="cut"></div>
+   <table id="cm"></table>
+   <p class="sm" style="margin:12px 0 0;opacity:.9">ในไฟล์มีอีกยอดหนึ่งรวมเฉพาะ ธ.ค. 69 – มี.ค. 70 ได้ 9,270 บาท</p>
+  </div>
+  <div id="events"></div>
+ </div>
+</section>
+</main>
+
+<script>
+{
+const MO=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const rows=[[69,9,10396,5100,760,4000,20256,-1000],[69,10,10396,2000,760,4000,17156,0],[69,11,10396,1850,760,4150,17156,0],[69,12,11200,1850,760,4200,18010,0],[70,1,11200,1850,760,3460,17270,0],[70,2,11200,1850,760,2553,16363,0],[70,3,11200,1850,760,1780,15590,0],[70,4,11200,1850,760,985,14795,4200],[70,5,11200,1850,760,0,13810,5100],[70,6,11200,1850,760,0,13810,5100],[70,7,11200,1850,760,0,13810,5100],[70,8,11200,1850,760,0,13810,5100],[70,9,11200,1850,760,0,13810,5100],[70,10,11200,1850,760,0,13810,5100],[70,11,11200,1850,760,0,13810,5100],[70,12,11200,1850,760,0,13810,5100],[71,1,11200,1850,760,0,13810,5100],[71,2,11200,1850,760,0,13810,5100],[71,3,11200,1850,760,0,13810,5100],[71,4,11200,1850,760,0,13810,5100],[71,5,11200,1850,760,0,13810,5100],[71,6,11200,1850,760,0,13810,5100],[71,7,11200,1850,760,0,13810,5100],[71,8,11200,1850,760,0,13810,5100],[71,9,11200,1850,760,0,13810,5100],[71,10,11200,1850,760,0,13810,5190],[71,11,11200,1850,760,0,13810,5190],[71,12,11200,1850,760,0,13810,5190],[72,1,11200,1850,760,0,13810,5190],[72,2,11200,1850,760,0,13810,5190],[72,3,11200,1850,760,0,13810,5190],[72,4,11200,1850,760,0,13810,5190],[72,5,11200,1850,760,0,13810,5190],[72,6,11200,1850,760,0,13810,5190],[72,7,11200,1850,760,0,13810,5190],[72,8,11200,1850,760,0,13810,5190],[72,9,11200,1850,760,0,13810,5190],[72,10,11200,0,760,0,11960,7040],[72,11,11200,0,760,0,11960,7040],[72,12,11200,0,760,0,11960,7040]].map(r=>({y:r[0],m:r[1],trav:r[2],card:r[3],sam:r[4],shop:r[5],tot:r[6],left:r[7]}));
+const CATS=[{k:'trav',n:'เดินทาง + แม่ + มือถือ',c:'var(--sl)'},{k:'card',n:'บัตร (70,000 จบ ก.ย. 72)',c:'var(--red)'},{k:'sam',n:'SAM (55,033.82 จบ เม.ย. 76)',c:'var(--sl2)'},{k:'shop',n:'ช้อปปี้',c:'var(--sh)'},{k:'left',n:'เหลือ',c:'var(--gr)'}];
+const f=n=>n.toLocaleString('th-TH',{maximumFractionDigits:2});
+const lab=r=>MO[r.m-1]+' '+r.y;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const d=new Date();const NY=d.getFullYear()+543-2500,NM=d.getMonth()+1;
+const cur=rows.find(r=>r.y===NY&&r.m===NM)||rows[0];
+
+/* KPIs */
+const sumLeft=rows.reduce((a,r)=>a+Math.max(0,r.left),0);
+$('kpis').innerHTML=[
+ [f(cur.tot),'รายจ่ายประจำ '+lab(cur)],
+ [f(cur.left),'เงินเหลือ '+lab(cur)],
+ [f(174300),'เงินเหลือสะสมถึง ธ.ค. 72'],
+ [f(24633.82+149307),'หนี้ SAM + กยศ ที่เหลือ ณ ธ.ค. 72']
+].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+$('legend').innerHTML=CATS.map(c=>`<span><i style="background:${c.c}"></i>${c.n}</span>`).join('');
+
+/* Chart */
+const svg=$('chart'),fig=$('fig'),tip=$('tip');
+const draw=()=>{
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const ml=W<520?36:52,mr=6,mt=10,mb=28,iw=W-ml-mr,ih=H-mt-mb;
+ const max=22000,bw=iw/rows.length,y=v=>mt+ih-(v/max)*ih;
+ let s='';
+ for(let t=0;t<=20000;t+=5000){s+=`<line x1="${ml}" x2="${W-mr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="${ml-6}" y="${y(t)+4}" text-anchor="end">${W<520?(t/1000)+'k':f(t)}</text>`}
+ rows.forEach((r,i)=>{
+  let base=0;const x=ml+i*bw+bw*.14,w=bw*.72;
+  CATS.forEach(c=>{const v=Math.max(0,r[c.k]);if(!v)return;s+=`<rect x="${x}" y="${y(base+v)}" width="${w}" height="${y(base)-y(base+v)}" fill="${c.c}"/>`;base+=v});
+  if(r===cur)s+=`<rect x="${x-2}" y="${y(base)-6}" width="${w+4}" height="${y(0)-y(base)+6}" fill="none" stroke="var(--ink)" stroke-width="2" rx="2"/>`;
+  if(r.m===1||(i===0&&W>=520))s+=`<text x="${ml+i*bw}" y="${H-8}">${r.m===1?'ม.ค. '+r.y:lab(r)}</text>`;
+  s+=`<rect class="hit" data-i="${i}" x="${ml+i*bw}" y="${mt}" width="${bw}" height="${ih}" fill="transparent"/>`;
+ });
+ svg.innerHTML=s;
+};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const showTip=e=>{
+ const t=e.target.closest('.hit');if(!t){tip.style.display='none';return}
+ const r=rows[+t.dataset.i];
+ tip.innerHTML=`<b>${lab(r)}</b>`+CATS.map(c=>`<div><span>${c.n.split(' (')[0]}</span><span class="num" style="${c.k==='left'&&r.left<0?'color:var(--red)':''}">${f(r[c.k])}</span></div>`).join('')+`<div style="border-top:1px solid var(--rule);margin-top:4px;padding-top:4px"><span>รวมจ่าย</span><b class="num">${f(r.tot)}</b></div>`;
+ tip.style.display='block';
+ const fb=fig.getBoundingClientRect(),tx=e.clientX-fb.left;
+ let lx=tx+14;if(lx+tip.offsetWidth>fb.width)lx=tx-tip.offsetWidth-14;
+ tip.style.left=Math.max(0,lx)+'px';tip.style.top='8px';
+};
+svg.addEventListener('pointermove',showTip);svg.addEventListener('pointerdown',showTip);
+svg.addEventListener('pointerleave',()=>tip.style.display='none');
+
+/* Milestones */
+const MILES=[[69,10,'เริ่มกันเงินทริปเชียงใหม่','ค่าตั๋วและโรงแรม ต.ค. 69 – มี.ค. 70'],[70,4,'โบนัส: ไปภูเก็ต + กลับบ้านน้อน','ช้อปปี้ผ่อนงวดสุดท้าย 985 บาท'],[70,5,'เริ่มเหลือเดือนละ 5,100','ช้อปปี้หมดแล้ว'],[70,8,'เที่ยวเชียงใหม่',''],[70,12,'ถอนเงินเก็บรอบแรก 45,000','แบ่งเป็นกองใช้ 3 เดือน'],[71,10,'เงินเหลือขึ้นเป็น 5,190',''],[72,9,'หนี้บัตรครบ 70,000','ต.ค. 72 เป็นต้นไปเหลือเดือนละ 7,040'],[76,4,'SAM หมด',''],[83,4,'กยศ หมด (5 เม.ย. 2583)','180 งวด เริ่ม 5 พ.ค. 2568']];
+$('miles').innerHTML=MILES.map(m=>{const done=(m[0]*12+m[1])<(NY*12+NM);const t=m[2];return `<li class="${done?'done':''}"><span class="sm mut">${MO[m[1]-1]} ${m[0]}</span><b>${esc(t)}</b>${m[3]?`<span class="sm mut">${esc(m[3])}</span>`:''}</li>`}).join('');
+
+/* Saving periods */
+const PER=[['ต.ค. 69 – ธ.ค. 70',45000],['ม.ค. – ก.ย. 71',45900],['ต.ค. – ธ.ค. 71',15570],['ม.ค. – ธ.ค. 72',67830]];
+const pmax=Math.max(...PER.map(p=>p[1]));
+$('savebars').innerHTML=PER.map(p=>`<div class="meter"><div class="row"><span>${p[0]}</span><b class="num">${f(p[1])}</b></div><div class="bar ok"><i style="width:${p[1]/pmax*100}%"></i></div></div>`).join('')+`<div class="sumline"><span>รวมทั้งหมด</span><span class="num">${f(PER.reduce((a,p)=>a+p[1],0))}</span></div><p class="sm mut">เดือน ก.ย. 69 ติดลบ 1,000 (ไม่ได้นับรวมในยอดช่วง)</p>`;
+
+/* Monthly book */
+const years=[...new Set(rows.map(r=>r.y))];
+let yr='all';
+const book=()=>{
+ const head=`<thead><tr><th>เดือน</th><th>เดินทาง+แม่<br>+มือถือ</th><th>บัตร</th><th>SAM</th><th>ช้อปปี้</th><th>รวม</th><th>เหลือ</th></tr></thead>`;
+ let b='';
+ years.filter(y=>yr==='all'||y===yr).forEach(y=>{
+  const rs=rows.filter(r=>r.y===y);
+  rs.forEach(r=>{b+=`<tr class="${r===cur?'now':''}"><td>${lab(r)}${r===cur?'<span class="tag">เดือนนี้</span>':''}</td><td>${f(r.trav)}</td><td class="${r.card?'':'zero'}">${f(r.card)}</td><td>${f(r.sam)}</td><td class="${r.shop?'':'zero'}">${f(r.shop)}</td><td>${f(r.tot)}</td><td class="${r.left<0?'neg':r.left>0?'pos':'zero'}">${f(r.left)}</td></tr>`});
+  const S=k=>rs.reduce((a,r)=>a+r[k],0);
+  b+=`<tr class="sub"><td>รวมปี ${y}</td><td>${f(S('trav'))}</td><td>${f(S('card'))}</td><td>${f(S('sam'))}</td><td>${f(S('shop'))}</td><td>${f(S('tot'))}</td><td>${f(S('left'))}</td></tr>`;
+ });
+ $('book').innerHTML=head+'<tbody>'+b+'</tbody>';
+ $('yearchips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.y===String(yr))));
+};
+$('yearchips').innerHTML=`<button class="chip" id="y-all" data-y="all">ทั้งหมด</button>`+years.map(y=>`<button class="chip" id="y-${y}" data-y="${y}">ปี 25${y}</button>`).join('');
+$('yearchips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;yr=c.dataset.y==='all'?'all':+c.dataset.y;book()});
+book();
+
+/* Debts */
+const CK=['ธ.ค. 70','ก.ย. 71','ธ.ค. 71','ธ.ค. 72'];
+const DEBTS=[
+ {n:'บัตร',total:70000,per:'1,850 / เดือน',end:'ก.ย. 72',paid:[33000,49650,55200,71850],left:[37000,20350,14800,-1850],note:'ถึง ธ.ค. 72 จ่ายรวมเกินยอด 1,850 บาท เพราะบัตรจบ ก.ย. 72 แล้ว'},
+ {n:'SAM',total:55033.82,per:'760 / เดือน',end:'เม.ย. 76',paid:[12160,19000,21280,30400],left:[42873.82,36033.82,33753.82,24633.82]},
+ {n:'กยศ',total:248400,per:'1,380 / งวด (180 งวด)',end:'5 เม.ย. 2583',start:'5 พ.ค. 2568',paid:[44160,56580,60720,77280],left:[182457.58,170007,165867.58,149307],note:'ณ ธ.ค. 72 เหลือ 124 งวด · ในการแบ่งกองใช้ 1,400 บาท/เดือน'}
+];
+$('debtcards').innerHTML=DEBTS.map(dt=>`<article class="debt"><h3>${dt.n}</h3><div class="big">${f(dt.total)}</div><div class="sm mut">ยอดทั้งหมด</div>
+<dl class="facts"><dt>ผ่อน</dt><dd>${dt.per}</dd>${dt.start?`<dt>เริ่ม</dt><dd>${dt.start}</dd>`:''}<dt>หมด</dt><dd>${dt.end}</dd></dl>
+${CK.map((c,i)=>{const pct=Math.min(100,dt.paid[i]/dt.total*100);const ok=dt.left[i]<=0;return `<div class="meter"><div class="row"><span>${c} · จ่ายไป <span class="num">${f(dt.paid[i])}</span></span><span class="num" style="${ok?'color:var(--gr);font-weight:600':''}">${ok?'ปิดแล้ว':'เหลือ '+f(dt.left[i])}</span></div><div class="bar${ok?' ok':''}"><i style="width:${pct}%"></i></div></div>`}).join('')}
+${dt.note?`<div class="note">${dt.note}</div>`:''}</article>`).join('');
+
+/* Pots */
+const PC=['var(--sl)','var(--sh)','var(--sl2)','var(--red)','#8a63b8'];
+const PLANS=[
+ {id:'p70',n:'ถอน ธ.ค. 70',sub:'ใช้ 3 เดือน',src:[['เงินเหลือ ต.ค. 69 – ธ.ค. 70',45000]],pots:[['ค่าใช้จ่ายประจำเดือน',4500,13500],['ค่ากินแต่ละเดือน',3000,9000],['ค่า SAM',760,2280],['ค่าหนี้บัตร',1850,5550],['กยศ',1400,5600]],em:9070},
+ {id:'p71s',n:'ถอน ก.ย. 71',sub:'ใช้ 4 เดือน',src:[['ยอดจากปี 70',45720],['ม.ค. – ก.ย. 71',45900]],pots:[['ค่าใช้จ่ายประจำเดือน',4500,18000],['ค่ากินแต่ละเดือน',2000,8000],['ค่า SAM',760,35720],['ค่าหนี้บัตร',1850,20350],['กยศ',1400,5600]],em:3950},
+ {id:'p71d',n:'ถอน ธ.ค. 71',sub:'ใช้ 4 เดือน (ทางเลือก)',src:[['ยอดจากปี 70',45720],['ม.ค. – ก.ย. 71',45900],['ต.ค. – ธ.ค. 71',15570]],pots:[['ค่าใช้จ่ายประจำเดือน',4500,18000],['ค่ากินแต่ละเดือน',3000,12000],['ค่า SAM',760,34200],['ค่าหนี้บัตร',1850,14800],['กยศ',1400,5600]],em:22590},
+ {id:'p72',n:'ถอน ธ.ค. 72',sub:'ใช้ 6 เดือน',src:[['ยอดจากปี 70',45000],['ม.ค. – ก.ย. 71',45900],['ต.ค. – ธ.ค. 71',15570],['ม.ค. – ธ.ค. 72',67830]],pots:[['ค่าใช้จ่ายประจำเดือน',4500,27000],['ค่ากินแต่ละเดือน',4000,24000],['ค่า SAM',760,25080],['ค่าหนี้บัตร',1850,0],['กยศ',1400,33600]],em:64620}
+];
+let plan=PLANS[0];
+const pots=()=>{
+ const tot=plan.src.reduce((a,s)=>a+s[1],0);
+ $('plan-sub').textContent=plan.n+' · '+plan.sub;
+ $('plan-total').textContent=f(tot);
+ $('plan-src').innerHTML=plan.src.map(s=>`<tr><td>${s[0]}</td><td>${f(s[1])}</td></tr>`).join('')+`<tr><td>รวมเงินที่ถอน</td><td>${f(tot)}</td></tr>`;
+ const pay=plan.pots.reduce((a,p)=>a+p[2],0);
+ $('plan-pots').innerHTML=plan.pots.map((p,i)=>{const n=p[1]?Math.round(p[2]/p[1]):0;return `<div class="pot"><span class="nm">กอง ${i+1} · ${p[0]}</span><span class="amt">${p[2]?f(p[2]):'ปิดแล้ว'}</span><span class="calc">${p[2]?f(p[1])+' × '+n+' เดือน':'หนี้บัตรหมดแล้ว'}</span><span></span><span class="pbar"><i style="width:${p[2]/tot*100}%;background:${PC[i]}"></i></span></div>`}).join('')
+ +`<div class="sumline"><span>รวมจ่าย 5 กอง</span><span class="num">${f(pay)}</span></div>`
+ +`<div class="pot em"><span class="nm">กอง 6 · ฉุกเฉิน</span><span class="amt">${f(plan.em)}</span><span class="calc">ส่วนที่เหลือหลังแบ่งกอง</span><span></span><span class="pbar"><i style="width:${plan.em/tot*100}%;background:var(--gr)"></i></span></div>`;
+ $('planchips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.p===plan.id)));
+};
+$('planchips').innerHTML=PLANS.map(p=>`<button class="chip" id="plan-${p.id}" data-p="${p.id}">${p.n}</button>`).join('');
+$('planchips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;plan=PLANS.find(p=>p.id===c.dataset.p);pots()});
+pots();
+
+/* Trips */
+const CM=[['ค่าตั๋ว (จองมี.ค.)','ต.ค. 69',1800],['','พ.ย. 69',1800],['','ธ.ค. 69',1000],['ค่าโรงแรม (จองมิ.ย.)','ม.ค. 70',1730],['','ก.พ. 70',2630],['','มี.ค. 70',3910]];
+$('cm').innerHTML=CM.map(c=>`<tr><td>${c[1]}${c[0]?` · <b>${c[0]}</b>`:''}</td><td>${f(c[2])}</td></tr>`).join('')+`<tr class="sum"><td>รวมที่กันไว้</td><td>${f(CM.reduce((a,c)=>a+c[2],0))}</td></tr>`;
+const EV=[['เม.ย. 70','โบนัส: ไปภูเก็ต และกลับบ้านน้อน','งบยังไม่รู้เท่าไร'],['ส.ค. 70','เที่ยวเชียงใหม่','ตั๋วจอง มี.ค. · โรงแรมจอง มิ.ย.'],['ก.ย. 70','กินเจ','30 ก.ย. – 8 ต.ค.']];
+$('events').innerHTML='<h3 style="margin-bottom:4px">โน้ตในปฏิทิน</h3>'+EV.map(e=>`<div class="evt"><span class="d">${e[0]}</span><div><b>${e[1]}</b><div class="sm mut">${e[2]}</div></div></div>`).join('');
+
+/* Routing */
+const VIEWS=['overview','monthly','debts','pots','trips'];
+const go=()=>{const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'overview';VIEWS.forEach(x=>$(x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(v==='overview')requestAnimationFrame(draw);window.scrollTo(0,0)};
+window.addEventListener('hashchange',go);go();
+}
+</script>
+</body>
+</html>
